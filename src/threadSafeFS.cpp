@@ -7,7 +7,7 @@
 
   A FS wrapper with mutex for multitasking.
 
-  Aug 12, 2026, Bojan Jurca
+  Nov 23, 2026, Bojan Jurca
 
 */
 
@@ -16,7 +16,7 @@
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
-#include <algorithm.hpp>
+#include <algorithm.h>
 
 
 // singleton mutex
@@ -44,11 +44,11 @@ threadSafeFS::File& threadSafeFS::File::operator= (threadSafeFS::File&& other) n
     if (this != &other) { 
         if (__file__) { 
 
-            auto itr = ::find (__threadSafeFileSystem__->readOpenedFiles.begin (), __threadSafeFileSystem__->readOpenedFiles.end (), __file__->path ());
+            auto itr = lstd::find (__threadSafeFileSystem__->readOpenedFiles.begin (), __threadSafeFileSystem__->readOpenedFiles.end (), __file__->path ());
             if (itr != __threadSafeFileSystem__->readOpenedFiles.end ()) {
                 __threadSafeFileSystem__->readOpenedFiles.erase (itr); // file opened in read mode
             } else {
-                itr = ::find (__threadSafeFileSystem__->writeOpenedFiles.begin (), __threadSafeFileSystem__->writeOpenedFiles.end (), __file__->path ());
+                itr = lstd::find (__threadSafeFileSystem__->writeOpenedFiles.begin (), __threadSafeFileSystem__->writeOpenedFiles.end (), __file__->path ());
                 __threadSafeFileSystem__->writeOpenedFiles.erase (itr); // file opened in write mode
             }
 
@@ -73,8 +73,8 @@ const char * threadSafeFS::File::__path__ () {
     return __file__ ? ptr : "";
 }
 
-Cstring<255> threadSafeFS::File::path () {
-    Cstring<255> retVal;
+lstd::Cstring<255> threadSafeFS::File::path () {
+    lstd::Cstring<255> retVal;
     xSemaphoreTake (getFsMutex (), portMAX_DELAY);
         if (__file__)
             retVal = __path__ ();
@@ -87,8 +87,8 @@ const char * threadSafeFS::File::__name__ () {
     return __file__ ? ptr : "";
 }
 
-Cstring<255> threadSafeFS::File::name () {
-    Cstring<255> retVal;
+lstd::Cstring<255> threadSafeFS::File::name () {
+    lstd::Cstring<255> retVal;
     xSemaphoreTake (getFsMutex (), portMAX_DELAY);
         if (__file__)
             retVal = __name__ ();
@@ -188,11 +188,11 @@ void threadSafeFS::File::close () {
         return;
     }
 
-    auto itr = ::find (__threadSafeFileSystem__->readOpenedFiles.begin (), __threadSafeFileSystem__->readOpenedFiles.end (), __file__->path ());
+    auto itr = lstd::find (__threadSafeFileSystem__->readOpenedFiles.begin (), __threadSafeFileSystem__->readOpenedFiles.end (), __file__->path ());
     if (itr != __threadSafeFileSystem__->readOpenedFiles.end ()) {
         __threadSafeFileSystem__->readOpenedFiles.erase (itr); // file opened in read mode
     } else {
-        itr = ::find (__threadSafeFileSystem__->writeOpenedFiles.begin (), __threadSafeFileSystem__->writeOpenedFiles.end (), __file__->path ());
+        itr = lstd::find (__threadSafeFileSystem__->writeOpenedFiles.begin (), __threadSafeFileSystem__->writeOpenedFiles.end (), __file__->path ());
         __threadSafeFileSystem__->writeOpenedFiles.erase (itr); // file opened in write mode
     }
 
@@ -210,33 +210,6 @@ bool threadSafeFS::File::isDirectory () {
     xSemaphoreGive (getFsMutex ());
     return b;
 }
-
-/*
-threadSafeFS::File threadSafeFS::File::openNextFile (const char* mode) {
-    xSemaphoreTake (getFsMutex (), portMAX_DELAY);
-    fs::File f = __file__->openNextFile (mode);
-    if (!f) {
-        xSemaphoreGive (getFsMutex ());
-        return threadSafeFS::File ();   // invalid
-    }  
-    if (strchr (mode, 'w') || strchr (mode, 'a')) { // open for writing
-        if (__threadSafeFileSystem__->writeOpenedFiles.push_front (f.path ())) { // couldn't update writeOpenedFiles list
-            f.close (); 
-            xSemaphoreGive (getFsMutex ());
-            return threadSafeFS::File ();   // invalid
-        }
-    } else if (strchr (mode, 'r')) { // open for reading
-        if (__threadSafeFileSystem__->readOpenedFiles.push_front (f.path ())) { // couldn't update readOpenedFiles list
-                f.close ();
-                xSemaphoreGive (getFsMutex ());
-                return threadSafeFS::File ();   // invalid
-        }
-    }
-
-    xSemaphoreGive (getFsMutex ());
-    return threadSafeFS::File (*__threadSafeFileSystem__, std::move (f));
-}
-*/
 
 
 // additional write/print helpers
@@ -328,7 +301,7 @@ threadSafeFS::File::Iterator::Iterator (FS* fs, fs::File* dir) : __dir__ (dir), 
             if (__current__.path () [l] == '/') {
                 const char *p = strchr (__current__.path () + l + 1, '/');
                 if (p) { // a file that actually belongs to subdirectory, this could only happen on SPIFFS
-                    Cstring<31> subDirectory = __current__.path (); subDirectory [p - __current__.path ()] = 0;
+                    lstd::Cstring<31> subDirectory = __current__.path (); subDirectory [p - __current__.path ()] = 0;
                     subDirectories.push_back (subDirectory);
                     // report a shorter file path to the calling program
                     __current__.close ();
@@ -360,7 +333,7 @@ threadSafeFS::File::Iterator& threadSafeFS::File::Iterator::operator ++() {
                 if (__current__.path () [l] == '/') {
                     const char *p = strchr (__current__.path () + l + 1, '/');
                     if (p) { // a file that actually belongs to subdirectory, this could only happen on SPIFFS
-                        Cstring<31> subDirectory = __current__.path (); subDirectory [p - __current__.path ()] = 0;
+                        lstd::Cstring<31> subDirectory = __current__.path (); subDirectory [p - __current__.path ()] = 0;
                         bool alreadyReported = false;
                         for (auto e : subDirectories) {
                             if (e == subDirectory) {
@@ -402,7 +375,7 @@ threadSafeFS::File::Iterator threadSafeFS::File::end () {
 threadSafeFS::FS::FS (fs::FS& fileSystem) : __fileSystem__ (fileSystem) {}
 
 threadSafeFS::File threadSafeFS::FS::open (const char* path, const char* mode) {
-    Cstring<255> fullPath = "/"; if (*path == '/') fullPath = path; else fullPath += path;
+    lstd::Cstring<255> fullPath = "/"; if (*path == '/') fullPath = path; else fullPath += path;
     xSemaphoreTake (getFsMutex (), portMAX_DELAY);
 
     // test first
@@ -510,14 +483,14 @@ bool threadSafeFS::FS::mounted () {
     return open ("/", FILE_READ);
 }
 
-Cstring<255> threadSafeFS::FS::makeFullPath (const char *relativePath, const char *workingDirectory) {
-    Cstring<300> relPath = relativePath;
+lstd::Cstring<255> threadSafeFS::FS::makeFullPath (const char *relativePath, const char *workingDirectory) {
+    lstd::Cstring<300> relPath = relativePath;
     // remove the first and the last " if they exist
     size_t length = relPath.length ();
     if (relPath [0] == '\"' && relPath [length - 1] == '\"' && length > 1)
       relPath = relPath.substr (1, length - 2);
     
-    Cstring<300> fullPath;
+    lstd::Cstring<300> fullPath;
     // if relateivePath starts with "/" and doesn't contain "." it already is a ful path
     if (relativePath [0] == '/' && !strstr (relativePath, ".")) {
         fullPath = relativePath;
@@ -579,7 +552,7 @@ bool threadSafeFS::FS::isFile (const char *fullPath) {
     return !f.isDirectory ();
 }
 
-bool threadSafeFS::FS::isFile (Cstring<255>& fullPath) {
+bool threadSafeFS::FS::isFile (lstd::Cstring<255>& fullPath) {
     return !isDirectory (fullPath.c_str ());
 }
 
@@ -589,7 +562,7 @@ bool threadSafeFS::FS::isDirectory (const char *fullPath) {
     return f.isDirectory ();
 }
 
-bool threadSafeFS::FS::isDirectory (Cstring<255>& fullPath) {
+bool threadSafeFS::FS::isDirectory (lstd::Cstring<255>& fullPath) {
     return isDirectory (fullPath.c_str ());
 }
 
@@ -597,22 +570,22 @@ bool threadSafeFS::FS::userHasRightToAccessFile (const char *fullPath, const cha
     return strstr (fullPath, homeDirectory) == fullPath;
 }
 
-bool threadSafeFS::FS::userHasRightToAccessDirectory (Cstring<255> fullPath, Cstring<255> homeDirectory) {
+bool threadSafeFS::FS::userHasRightToAccessDirectory (lstd::Cstring<255> fullPath, lstd::Cstring<255> homeDirectory) {
     if (fullPath [fullPath.length () - 1] != '/') fullPath += '/';
     if (homeDirectory [homeDirectory.length () - 1] != '/') homeDirectory += '/';
-    return userHasRightToAccessFile (fullPath, homeDirectory);
+    return userHasRightToAccessFile (fullPath.c_str(), homeDirectory.c_str());
 }
 
 // returns UNIX like text with file information - this is what FTP clients expect
-Cstring<300> threadSafeFS::FS::fileInformation (const char *fileOrDirectory, bool showFullPath) {
-    Cstring<300> s;
+lstd::Cstring<300> threadSafeFS::FS::fileInformation (const char *fileOrDirectory, bool showFullPath) {
+    lstd::Cstring<300> s;
     xSemaphoreTake (getFsMutex (), portMAX_DELAY);
     fs::File f = __fileSystem__.open (fileOrDirectory, FILE_READ);
     if (f) {
         struct tm fTime = {};
         time_t lTime = f.getLastWrite ();
         localtime_r (&lTime, &fTime);
-        sprintf (s, "%crw-rw-rw-   1 root     root          %7u ", f.isDirectory () ? 'd' : '-', f.size ());
+        sprintf (s.c_str(), "%crw-rw-rw-   1 root     root          %7u ", f.isDirectory () ? 'd' : '-', f.size ());
         strftime ((char *) s.c_str () + strlen (s.c_str ()), 25, " %b %d %H:%M      ", &fTime);
         if (showFullPath || !strcmp (fileOrDirectory, "/")) {
             s += fileOrDirectory;

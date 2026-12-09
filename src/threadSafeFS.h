@@ -7,7 +7,7 @@
 
   A FS wrapper with mutex for multitasking.
 
-  Aug 12, 2026, Bojan Jurca
+  Nov 23, 2026, Bojan Jurca
 
 */
 
@@ -18,9 +18,9 @@
 
 
     #include <FS.h>
-    #include <ostream.hpp>
-    #include <Cstring.hpp>
-    #include <list.hpp>
+    #include <ostream.h>
+    #include <Cstring.h>
+    #include <list.h>
 
 
     SemaphoreHandle_t getFsMutex ();
@@ -52,8 +52,8 @@
                 operator bool () const { return __file__ && __threadSafeFileSystem__; }
 
                 // basic wrappers
-                Cstring<255> path ();
-                Cstring<255> name ();
+                lstd::Cstring<255> path ();
+                lstd::Cstring<255> name ();
                 time_t getLastWrite ();
                 size_t write (const uint8_t* buf, size_t len);
                 size_t write (uint8_t b);
@@ -110,7 +110,7 @@
                         bool __end__ = false;
 
                         // for SPIFFS only
-                        list<Cstring<31>> subDirectories;
+                        lstd::list<lstd::Cstring<31>> subDirectories;
                 };
 
                 Iterator begin ();
@@ -125,8 +125,8 @@
             fs::FS& __fileSystem__;
 
         public:
-            list<const char *> readOpenedFiles;
-            list<const char *> writeOpenedFiles;
+            lstd::list<const char *> readOpenedFiles;
+            lstd::list<const char *> writeOpenedFiles;
 
             FS (fs::FS& fileSystem); // for file systems
 
@@ -337,17 +337,17 @@
 
             bool mounted ();
 
-            Cstring<255> makeFullPath (const char* relativePath, const char* workingDirectory);
+            lstd::Cstring<255> makeFullPath (const char* relativePath, const char* workingDirectory);
 
             bool isFile (const char *fullPath);
-            bool isFile (Cstring<255>& fullPath);
+            bool isFile (lstd::Cstring<255>& fullPath);
             bool isDirectory (const char *fullPath);
-            bool isDirectory (Cstring<255>& fullPath);
+            bool isDirectory (lstd::Cstring<255>& fullPath);
 
             bool userHasRightToAccessFile (const char* fullPath, const char* homeDirectory);
-            bool userHasRightToAccessDirectory (Cstring<255> fullPath, Cstring<255> homeDirectory);
+            bool userHasRightToAccessDirectory (lstd::Cstring<255> fullPath, lstd::Cstring<255> homeDirectory);
 
-            Cstring<300> fileInformation (const char* fileOrDirectory, bool showFullPath = false);
+            lstd::Cstring<300> fileInformation (const char* fileOrDirectory, bool showFullPath = false);
 
             bool readConfiguration (char* buffer, size_t bufferSize, const char* fileName);
         };
